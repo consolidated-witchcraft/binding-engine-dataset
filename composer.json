@@ -1,0 +1,81 @@
+{
+    "name": "consolidated-witchcraft/binding-engine-dataset",
+    "description": "Portable semantic dataset construction for the BindingEngine ecosystem.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "ConsolidatedWitchcraft\\BindingEngineDataset\\": "src/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/consolidated-witchcraft/binding-engine-parser.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/consolidated-witchcraft/binding-engine-vocabulary.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/consolidated-witchcraft/binding-engine-vocabulary-loader.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/consolidated-witchcraft/binding-engine-assertions.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/consolidated-witchcraft/binding-engine-projection.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/consolidated-witchcraft/binding-engine-conflicts.git",
+            "no-api": true
+        }
+    ],
+    "authors": [
+        {
+            "name": "Sam Baynham",
+            "email": "sam.baynham@gmail.com"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {
+        "php": "^8.4",
+        "symfony/console": "^7.0",
+        "consolidated-witchcraft/binding-engine-parser": ">=0.1.0 <1.0.0",
+        "consolidated-witchcraft/binding-engine-vocabulary": ">=0.2.0 <1.0.0",
+        "consolidated-witchcraft/binding-engine-vocabulary-loader": ">=0.2.0 <1.0.0",
+        "consolidated-witchcraft/binding-engine-assertions": ">=0.1.0 <1.0.0",
+        "consolidated-witchcraft/binding-engine-projection": ">=0.1.0 <1.0.0",
+        "consolidated-witchcraft/binding-engine-conflicts": ">=0.1.0 <1.0.0"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.80",
+        "pestphp/pest": "^4.4",
+        "phpstan/phpstan": "^2.1",
+        "symfony/var-dumper": "^8.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "scripts": {
+        "hooks:install": [
+            "git config core.hooksPath .githooks",
+            "chmod +x .githooks/pre-commit"
+        ],
+        "php-cs:check": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --diff --verbose --sequential",
+        "php-cs:fix": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --verbose --sequential",
+        "test": "pest",
+        "stan": "php -d memory_limit=1G vendor/bin/phpstan analyse"
+    }
+}
