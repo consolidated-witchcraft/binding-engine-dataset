@@ -49,20 +49,15 @@
     "minimum-stability": "stable",
     "require": {
         "php": "^8.4",
-        "symfony/console": "^7.0",
-        "consolidated-witchcraft/binding-engine-parser": ">=0.1.0 <1.0.0",
-        "consolidated-witchcraft/binding-engine-vocabulary": ">=0.2.0 <1.0.0",
-        "consolidated-witchcraft/binding-engine-vocabulary-loader": ">=0.2.0 <1.0.0",
-        "consolidated-witchcraft/binding-engine-assertions": ">=0.1.0 <1.0.0",
         "consolidated-witchcraft/binding-engine-projection": ">=0.1.0 <1.0.0",
-        "consolidated-witchcraft/binding-engine-conflicts": ">=0.1.0 <1.0.0"
+        "consolidated-witchcraft/binding-engine-conflicts": "^0.2.0"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.80",
         "pestphp/pest": "^4.4",
         "phpstan/phpstan": "^2.1",
         "symfony/var-dumper": "^8.0",
-        "mockery/mockery": "2.0.x-dev"
+        "mockery/mockery": "^1.6"
     },
     "config": {
         "allow-plugins": {

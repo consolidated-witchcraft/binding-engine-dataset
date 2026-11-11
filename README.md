@@ -1,272 +1,65 @@
 # Binding Engine Dataset
 
-Portable semantic dataset construction for the BindingEngine ecosystem.
+Build a portable record of what sources assert, where they disagree, and which decisions have been recorded about those disagreements. Supply already constructed projections and, optionally, the conflicts and resolutions produced upstream. Parsing, validation, detection, truth selection, persistence and querying belong to other layers.
 
-Binding Engine Dataset transforms semantic structures produced by upstream BindingEngine components into machine-readable datasets suitable for consumption by downstream applications.
+## Installation and verification
 
-The package is intentionally application-neutral.
+In this repository, use PHP 8.4+ and run:
 
-It does not implement:
-
-* domain models
-* business logic
-* canonical truth selection
-* editorial workflows
-* graph databases
-* persistence layers
-
-Its purpose is to provide a deterministic, provenance-aware semantic dataset representation.
-
----
-
-# Purpose
-
-The BindingEngine ecosystem answers a sequence of increasingly semantic questions.
-
-The parser answers:
-
-> "What bindings exist in this document?"
-
-The vocabulary layer answers:
-
-> "Are those bindings semantically valid?"
-
-The assertions layer answers:
-
-> "What semantic claims does this document make?"
-
-The projection layer answers:
-
-> "What semantic structures do those claims describe?"
-
-The conflicts layer answers:
-
-> "Which semantic structures disagree?"
-
-The dataset layer answers:
-
-> "What machine-readable semantic dataset should downstream systems consume?"
-
----
-
-# Architectural Position
-
-Binding Engine Dataset sits downstream of:
-
-```text
-Parser
-↓
-Vocabulary
-↓
-Assertions
-↓
-Projection
-↓
-Conflicts
-↓
-Dataset
-```
-
-and upstream of:
-
-```text
-Applications
-```
-
-Applications remain responsible for:
-
-* presentation
-* querying
-* storage
-* domain modelling
-* business logic
-* truth policies
-
----
-
-# Design Goals
-
-## Application Neutrality
-
-This package must remain reusable across many domains.
-
-Avoid introducing assumptions about:
-
-* worldbuilding tools
-* wikis
-* CMS systems
-* RPG campaign managers
-* graph databases
-* knowledge bases
-
-The package should represent semantic information rather than dictate how it is used.
-
----
-
-## Deterministic Behaviour
-
-Given identical:
-
-* projections
-* conflicts
-* resolutions
-* library versions
-
-the same dataset should always be produced.
-
-Deterministic output is a core requirement.
-
----
-
-## Provenance Preservation
-
-Datasets should preserve provenance whenever practical.
-
-Downstream applications should be able to determine:
-
-* where information originated
-* which assertion produced it
-* which document supplied it
-* which vocabulary version was used
-
-Information should not be discarded merely for convenience.
-
----
-
-## Explicit Modelling
-
-Prefer explicit immutable model objects over loosely typed arrays.
-
-Prefer:
-
-```php
-final readonly class Claim
-{
-}
-```
-
-over:
-
-```php
-[
-    'claim' => ...
-]
-```
-
-where practical.
-
----
-
-# Semantic Philosophy
-
-BindingEngine treats authored content as semantic claims rather than objective truth.
-
-For example:
-
-```text
-Document A:
-sky_colour = blue
-
-Document B:
-sky_colour = grey
-```
-
-Both claims may legitimately exist within the same semantic dataset.
-
-Conflict metadata may indicate disagreement.
-
-Resolution metadata may indicate a preferred interpretation.
-
-Neither requires information to be discarded.
-
----
-
-# Current Scope
-
-Current development is focused on modelling semantic datasets.
-
-Initial concepts include:
-
-* claims
-* claim groups
-* semantic datasets
-
-The package does not currently attempt to provide:
-
-* inference
-* querying
-* graph traversal
-* graph storage
-* canonical truth selection
-* automatic conflict resolution
-
----
-
-# Installation
-
-```bash
-composer require consolidated-witchcraft/binding-engine-dataset
-```
-
----
-
-# Planned Example Usage
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use ConsolidatedWitchcraft\BindingEngine\Dataset\Claim;
-
-$claim = new Claim(
-    key: 'relationship:born_in:subject:jane-austen:object',
-    value: 'steventon-hampshire',
-    projection: $projection,
-);
-```
-
----
-
-# Related Packages
-
-| Package                                                  | Responsibility                                 |
-| -------------------------------------------------------- | ---------------------------------------------- |
-| consolidated-witchcraft/binding-engine-parser            | Parses binding syntax into AST structures      |
-| consolidated-witchcraft/binding-engine-vocabulary        | Defines semantic vocabulary rules              |
-| consolidated-witchcraft/binding-engine-vocabulary-loader | Loads vocabularies from JSON definitions       |
-| consolidated-witchcraft/binding-engine-assertions        | Extracts provenance-aware semantic assertions  |
-| consolidated-witchcraft/binding-engine-projection        | Projects assertions into semantic structures   |
-| consolidated-witchcraft/binding-engine-conflicts         | Detects semantic conflicts between projections |
-| consolidated-witchcraft/binding-engine-dataset           | Constructs portable semantic datasets          |
-
----
-
-# Development
-
-## Quality Standards
-
-Commits should not be made without running:
-
-```bash
+```sh
+composer install
 composer test
 composer stan
+composer php-cs:check
 ```
 
-PHPStan violations should be resolved before commit.
+Dataset 0.1 requires Conflicts `^0.2.0`. The lock file tests Conflicts 0.2.0, Projection 0.1.1 and Assertions 0.1.1.
 
-The repository prioritises:
+The BindingEngine packages are distributed through GitHub VCS repositories. Composer reads repository definitions from the consuming project's root configuration. Run these commands in that project to register the suite and install the stable Dataset release:
 
-* strict typing
-* deterministic behaviour
-* provenance preservation
-* immutable structures
-* explicit semantic modelling
+```sh
+for package in parser vocabulary vocabulary-loader assertions projection conflicts dataset; do
+    composer config "repositories.binding-engine-$package" vcs "https://github.com/consolidated-witchcraft/binding-engine-$package.git"
+done
+composer require 'consolidated-witchcraft/binding-engine-dataset:^0.1.0'
+```
 
-over implementation convenience.
+## Build and export
 
----
+```php
+use ConsolidatedWitchcraft\BindingEngine\Dataset\DatasetBuilder;
+use ConsolidatedWitchcraft\BindingEngine\Dataset\DatasetArraySerializer;
 
-# License
+$dataset = (new DatasetBuilder())->build(
+    projections: $projectionSet,
+    conflicts: $conflictSet,
+    resolutions: $resolutionSet,
+);
+$serializer = new DatasetArraySerializer();
+$array = $serializer->serialize($dataset);
+$json = $serializer->toJson($dataset);
+```
 
-Licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`).
+Only the projection set is required. The readonly aggregate exposes `claims`, `claimGroups`, `conflicts` and `resolutions` as ordered maps. Each group's members reference the same Claim instances as the flat collection. Count a group with `count($group)`. The original Claim constructor and getters remain available. Supported claims additionally expose their occurrence ID and snapshotted evidence.
+
+## Schema 1.0
+
+An empty dataset exports as:
+
+```json
+{"schemaVersion":"1.0","claims":[],"claimGroups":[],"conflicts":[],"resolutions":[]}
+```
+
+[Full example JSON](examples/dataset.json) records two documents naming different birthplaces and a deferred decision. Reproduce it and trace each claim to its source using the standalone reader:
+
+```sh
+php examples/build.php > /tmp/birthplaces.json
+php examples/read.php < /tmp/birthplaces.json
+```
+
+* **Claims.** Each entity asserts its identifier. Each relationship asserts its object. The builder's semantic key is the JSON encoding of the tuple `[entity, entityType, identifier]` or `[relationship, relationshipType, subject, object]`, with string elements. The upstream projection key and optional label are retained separately. Unsupported projection kinds raise DatasetException.
+* **Evidence.** Each claim embeds the upstream projection serializer's fields, including the complete originating assertion, raw source, attributes or shorthand, label, source span, and source, document, revision and vocabulary context. The occurrence ID is the hexadecimal SHA-256 digest of the compact JSON tuple [claim key, value, canonical projection]. Sources, revisions and offsets distinguish repeated evidence. Identical snapshots cannot distinguish two occurrences with exactly the same provenance. Duplicate IDs, including hash collisions, fail construction.
+* **Groups.** A supplied conflict identifies a slot through its subject key and field. Its group key is `slot:` followed by their JSON tuple. Only supplied candidates enter this group. Overlapping conflicts may reference a claim from several groups. Remaining occurrences group by `projection:` followed by the semantic claim key. Two different relationship objects therefore remain separate absent an explicit conflict. Labels never determine group membership.
+* **Conflicts.** Each record includes type, severity, subject key, field, group key and all candidate value/claim-ID pairs. The conflict ID hashes the JSON tuple [type, severity, subjectKey, field, sorted candidates]. Equivalent separately constructed conflict instances resolve to the same ID. Duplicate conflicts, duplicate candidate pairs and references to absent claims are errors.
+* **Resolutions.** Each record links to a conflict ID and carries the upstream decision, optional note and optional selected candidate value. An accepted value may match several occurrences. All those occurrences remain available. Deferred and manual-review decisions carry no selected value. Unknown conflicts, absent selected values in the candidate list, and multiple decisions for the same conflict fail construction.
+* **Ordering and compatibility.** Maps within evidence are recursively sorted by string key, while lists retain their original order. Claims and conflict records sort by ID, groups by key, members by claim ID, candidates by their encoded [claimId, value] tuple and decisions by conflict ID. Compact JSON uses UTF-8 and unescaped Unicode and slashes. With the same serializer and library versions, permutations of unordered inputs yield identical bytes. New optional fields may appear within a schema major version. Changes to identity, required fields or their meaning require a new major version.
