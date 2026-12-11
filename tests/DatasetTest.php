@@ -176,3 +176,23 @@ it('preserves both slot memberships when cardinality rules overlap', function ()
     $serializer = new DatasetArraySerializer();
     expect($serializer->toJson($reversed))->toBe($serializer->toJson($dataset));
 });
+
+it('distinguishes semantic identity from evidence occurrence identity', function (): void {
+    $first = birthplace('bath');
+    $equivalent = birthplace('bath', reverse: true);
+    $otherSource = birthplace('bath', document: 'register');
+
+    $firstClaim = Claim::fromProjection($first);
+    $otherClaim = Claim::fromProjection($otherSource);
+    expect($first->getProjectionKey()->getValue())->toBe($otherSource->getProjectionKey()->getValue());
+    expect($firstClaim->getKey())->toBe($otherClaim->getKey());
+    expect($firstClaim->getId())->not->toBe($otherClaim->getId());
+    expect($firstClaim->getId())->toBe(Claim::fromProjection($equivalent)->getId());
+
+    $builder = new DatasetBuilder();
+    $dataset = $builder->build(new ProjectionSet([$first, $otherSource]));
+    expect($dataset->claims)->toHaveCount(2);
+    expect($dataset->claimGroups)->toHaveCount(1);
+    expect(fn () => $builder->build(new ProjectionSet([$first, $equivalent])))
+        ->toThrow(DatasetException::class, 'Duplicate claim occurrence');
+});
